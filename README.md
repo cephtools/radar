@@ -20,7 +20,7 @@ with measured metrics, score breakdowns, classification evidence and links to th
 ## How it works
 
 ```text
-GitHub Actions (cron, every 3h)
+GitHub Actions (cron asks for hourly; GitHub delivers late or drops runs)
   └─ src/cli/collect.ts
        list open PRs (GraphQL, paginated)                ← cheap, always complete
        list PRs merged/closed in the last 30 days        ← newest updates first, stops at the cutoff
@@ -29,7 +29,8 @@ GitHub Actions (cron, every 3h)
        score: trending (activity) + technical (paths/text)
        publish datasets/<id>.json, then manifest.json    ← atomic
   └─ state pushed to the `dashboard-data` branch (one orphan commit, force-pushed)
-  └─ src/cli/build-site.ts → dist/ → GitHub Pages
+  └─ src/cli/build-site.ts → dist/ → Pages artifact
+  └─ separate `deploy` job: actions/deploy-pages → GitHub Pages
 Browser: site/ (plain ES modules, no build step) loads data/manifest.json → dataset
 ```
 
@@ -83,7 +84,7 @@ Other commands: `npm test`, `npm run typecheck`, `node src/cli/validate.ts <data
 4. Run **Actions → Update dashboard → Run workflow** once. The first run creates the
    `dashboard-data` branch and deploys the site within about 6 minutes: it lists every open PR
    but fetches details only for the 400 most recently updated (`collection.bootstrapMaxDetailPrs`).
-   The remaining PRs show as "no detail yet" until the next scheduled run (3 hours later) fetches them.
+   The remaining PRs show as "no detail yet" until the next scheduled run (usually within about 8 hours) fetches them.
 
 ### Workflow permissions
 
@@ -106,8 +107,11 @@ No token is ever sent to the browser; the frontend only reads static JSON.
 ### Configuration
 
 - **Target repository**: `repo` in `config/dashboard.json` (or the `PR_DASH_REPO` variable/env).
-- **Refresh frequency**: the `cron` line in `.github/workflows/update.yml`; keep `site.refreshHours`
-  and `site.staleAfterHours` in `config/dashboard.json` consistent (they drive the stale-data banner).
+- **Refresh frequency**: the `cron` line in `.github/workflows/update.yml`. GitHub delays and drops
+  scheduled runs, so set `site.refreshHours` and `site.staleAfterHours` in `config/dashboard.json`
+  from the cadence runs actually arrive at, not from the cron line: they drive the stale-data banner.
+  With the cron asking for every 3h, runs arrived about every 8h (95% of gaps under 15h), hence 8 and 18;
+  the cron now asks hourly, so re-measure the gaps and tighten both once runs arrive more often.
 - **Windows, weights, thresholds**: `windows`, `trending`, `importance` in `config/dashboard.json`.
 - **Merged/closed PRs**: `collection.closedDays` (default 30) in `config/dashboard.json`; `0` collects open PRs only.
 - **Classification rules**: `config/subsystems.json`. Within a subsystem, list specific path rules before

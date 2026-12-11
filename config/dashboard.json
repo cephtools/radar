@@ -2,8 +2,8 @@
   "repo": { "owner": "ceph", "name": "ceph" },
   "site": {
     "title": "Ceph PR Radar",
-    "refreshHours": 3,
-    "staleAfterHours": 9
+    "refreshHours": 8,
+    "staleAfterHours": 18
   },
   "collection": {
     "listPageSize": 100,
